@@ -58,6 +58,62 @@ function escapeHtml(value) {
         character => entities[character]
     );
 }
+// Реєстрація нової речі
+router.post(
+    '/api/items',
 
+    // Перевіряємо формат запиту
+    requireType('multipart/form-data'),
+
+    // Приймаємо фотографію
+    uploadPhoto,
+
+    async (req, res) => {
+        // Перевіряємо поля форми
+        validateFields(
+            req.body,
+            ['inventory_name', 'description']
+        );
+
+        // Перевіряємо назву та опис
+        const name = validateName(req.body.inventory_name);
+        const description = validateDescription(
+            req.body.description ?? ''
+        );
+
+        // Отримуємо директорію фотографій
+        const directory = req.app.locals.photoDir;
+
+        // Перевіряємо та зберігаємо фото
+        const photo = await savePhoto(req.file, directory);
+
+        let item;
+
+        try {
+            // Записуємо річ до PostgreSQL
+            item = await db.one(
+                `INSERT INTO items
+                (name, description, photo_name, photo_mime)
+                VALUES ($1, $2, $3, $4)
+                RETURNING *`,
+                [
+                    name,
+                    description,
+                    photo?.name ?? null,
+                    photo?.mime ?? null
+                ]
+            );
+        } catch (error) {
+            // При помилці БД видаляємо щойно збережене фото
+            await removePhoto(directory, photo?.name);
+            throw error;
+        }
+
+        // Повертаємо створену річ та її адресу
+        res.status(201)
+            .location(`/api/items/${item.id}`)
+            .json(toItem(item));
+    }
+);
 // Експортуємо маршрутизатор
 module.exports = router;
