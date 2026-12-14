@@ -371,5 +371,16 @@ router.delete('/api/items/:id', async (req, res) => {
     // Успішне видалення без тіла відповіді
     res.status(204).end();
 });
+// Відображення форми реєстрації речі
+router.get('/register', async (req, res) => {
+    // Зчитуємо HTML-файл форми
+    const html = await require('node:fs/promises').readFile(
+        require('node:path').join(__dirname, '..', 'forms', 'RegisterForm.html'),
+        'utf8'
+    );
+
+    // Повертаємо HTML-сторінку браузеру
+    res.type('html').send(html);
+});
 // Експортуємо маршрутизатор
 module.exports = router;

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Реєстрація речі</title>
+</head>
+
+<body>
+
+    <h2>Реєстрація речі</h2>
+
+    <form method="post"
+          action="/api/items"
+          enctype="multipart/form-data">
+
+        <label for="inventory_name">Назва:</label>
+        <br>
+
+        <input type="text"
+               id="inventory_name"
+               name="inventory_name"
+               maxlength="100"
+               required>
+
+        <br><br>
+
+        <label for="description">Опис:</label>
+        <br>
+
+        <textarea id="description"
+                  name="description"
+                  rows="4"
+                  cols="50"
+                  maxlength="2000"></textarea>
+
+        <br><br>
+
+        <label for="photo">Фото:</label>
+        <br>
+
+        <input type="file"
+               id="photo"
+               name="photo"
+               accept="image/jpeg,image/png">
+
+        <br><br>
+
+        <button type="submit">Зареєструвати</button>
+
+    </form>
+
+    <p>
+        <a href="/search">Пошук речі</a>
+    </p>
+
+</body>
+
+</html>
