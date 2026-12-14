@@ -1,0 +1,354 @@
+openapi: 3.0.3
+
+info:
+  title: Inventory API
+  version: 1.0.0
+  description: |
+    Сервіс інвентаризації речей.
+    Помилки повертаються у форматі JSON.
+    Непідтримуваний метод на відомому шляху повертає
+    405 Method Not Allowed із заголовком Allow.
+    HEAD для GET-маршрутів повертає заголовки без тіла.
+
+servers:
+  - url: /
+
+security: []
+
+tags:
+  - name: Forms
+    description: HTML-форми реєстрації та пошуку речей
+  - name: Items
+    description: Операції з речами
+  - name: Photos
+    description: Операції з фотографіями
+
+paths:
+  /register:
+    get:
+      tags: [Forms]
+      summary: Форма реєстрації речі
+      operationId: registerForm
+      responses:
+        '200':
+          $ref: '#/components/responses/Html'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /search:
+    get:
+      tags: [Forms]
+      summary: Форма пошуку речі
+      operationId: searchForm
+      responses:
+        '200':
+          $ref: '#/components/responses/Html'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Forms]
+      summary: Пошук речі за ідентифікатором
+      operationId: searchItem
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [id]
+              additionalProperties: false
+              properties:
+                id:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                includePhoto:
+                  type: string
+                  enum: ['on']
+                  description: Додати посилання на фотографію
+      responses:
+        '200':
+          $ref: '#/components/responses/Html'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/items:
+    get:
+      tags: [Items]
+      summary: Отримати всі речі
+      operationId: listItems
+      responses:
+        '200':
+          description: Перелік речей
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    post:
+      tags: [Items]
+      summary: Зареєструвати річ
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [inventory_name]
+              additionalProperties: false
+              properties:
+                inventory_name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  example: Ноутбук Lenovo
+                description:
+                  type: string
+                  maxLength: 2000
+                  example: Ноутбук кафедри
+                photo:
+                  type: string
+                  format: binary
+                  description: Необов'язковий JPEG або PNG до 5 МБ
+      responses:
+        '201':
+          description: Річ успішно створено
+          headers:
+            Location:
+              required: true
+              description: Адреса створеної речі
+              schema:
+                type: string
+                example: /api/items/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/items/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+
+    get:
+      tags: [Items]
+      summary: Отримати одну річ
+      operationId: getItem
+      responses:
+        '200':
+          $ref: '#/components/responses/ItemResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    patch:
+      tags: [Items]
+      summary: Змінити назву або опис
+      operationId: updateItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  example: Ноутбук Lenovo ThinkPad
+                description:
+                  type: string
+                  maxLength: 2000
+                  example: Оновлений опис ноутбука
+      responses:
+        '200':
+          $ref: '#/components/responses/ItemResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    delete:
+      tags: [Items]
+      summary: Видалити річ
+      operationId: deleteItem
+      responses:
+        '204':
+          description: Річ видалено, тіло відповіді відсутнє
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/items/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+
+    get:
+      tags: [Photos]
+      summary: Переглянути фотографію
+      operationId: getPhoto
+      responses:
+        '200':
+          description: Фотографія речі
+          headers:
+            Content-Disposition:
+              description: Відображення фотографії у браузері
+              schema:
+                type: string
+                example: inline
+            Cache-Control:
+              description: Заборона кешування фотографії
+              schema:
+                type: string
+                example: no-store
+            X-Content-Type-Options:
+              description: Заборона автоматичного визначення типу вмісту
+              schema:
+                type: string
+                example: nosniff
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+    put:
+      tags: [Photos]
+      summary: Додати або замінити фотографію
+      operationId: replacePhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              additionalProperties: false
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: JPEG або PNG до 5 МБ
+      responses:
+        '200':
+          $ref: '#/components/responses/ItemResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Унікальний ідентифікатор речі
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+        example: 1
+
+  schemas:
+    Item:
+      type: object
+      required: [id, name, description, photoUrl]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Ноутбук Lenovo
+        description:
+          type: string
+          example: Ноутбук кафедри
+        photoUrl:
+          type: string
+          nullable: true
+          description: Посилання на фотографію або null
+          example: /api/items/1/photo
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: NOT_FOUND
+        message:
+          type: string
+          example: Річ не знайдено
+
+  responses:
+    Html:
+      description: HTML-сторінка
+      content:
+        text/html:
+          schema:
+            type: string
+
+    ItemResponse:
+      description: Інформація про річ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Item'
+
+    BadRequest:
+      description: Некоректні вхідні дані або формат запиту
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Річ або її фотографію не знайдено
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalError:
+      description: Внутрішня помилка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
