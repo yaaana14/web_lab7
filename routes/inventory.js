@@ -342,5 +342,34 @@ router.put(
         res.status(200).json(toItem(result.item));
     }
 );
+// Видалення речі з обліку
+router.delete('/api/items/:id', async (req, res) => {
+    // Перевіряємо ідентифікатор
+    const id = validateId(req.params.id);
+
+    // Видаляємо запис і отримуємо видалені дані
+    const item = await db.oneOrNone(
+        'DELETE FROM items WHERE id = $1 RETURNING *',
+        [id]
+    );
+
+    // Якщо запису немає
+    if (!item) {
+        throw new ApiError(
+            404,
+            'NOT_FOUND',
+            'Річ не знайдено'
+        );
+    }
+
+    // Видаляємо фотографію речі
+    await removePhoto(
+        req.app.locals.photoDir,
+        item.photo_name
+    );
+
+    // Успішне видалення без тіла відповіді
+    res.status(204).end();
+});
 // Експортуємо маршрутизатор
 module.exports = router;
