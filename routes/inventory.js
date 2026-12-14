@@ -474,5 +474,30 @@ router.post(
         res.status(200).type('html').send(html);
     }
 );
+// Непідтримувані методи для відомих шляхів
+router.all(
+    '/register',
+    methodNotAllowed('GET, HEAD')
+);
+
+router.all(
+    '/search',
+    methodNotAllowed('GET, HEAD, POST')
+);
+
+router.all(
+    '/api/items',
+    methodNotAllowed('GET, HEAD, POST')
+);
+
+router.all(
+    '/api/items/:id',
+    methodNotAllowed('GET, HEAD, PATCH, DELETE')
+);
+
+router.all(
+    '/api/items/:id/photo',
+    methodNotAllowed('GET, HEAD, PUT')
+);
 // Експортуємо маршрутизатор
 module.exports = router;
