@@ -382,5 +382,97 @@ router.get('/register', async (req, res) => {
     // Повертаємо HTML-сторінку браузеру
     res.type('html').send(html);
 });
+// Відображення HTML-форми пошуку
+router.get('/search', async (req, res) => {
+    // Читаємо файл форми
+    const html = await fs.readFile(
+        path.join(__dirname, '../forms/SearchForm.html'),
+        'utf8'
+    );
+
+    // Надсилаємо HTML
+    res.status(200).type('html').send(html);
+});
+
+// Обробка даних форми пошуку
+router.post(
+    '/search',
+
+    // Перевіряємо формат запиту
+    requireType('application/x-www-form-urlencoded'),
+
+    // Перетворюємо дані форми на об'єкт
+    express.urlencoded({ extended: false }),
+
+    async (req, res) => {
+        // Перевіряємо дозволені поля
+        validateFields(req.body, ['id', 'includePhoto']);
+
+        // Отримуємо id із тіла форми
+        const id = validateId(req.body.id);
+
+        // Перевіряємо значення прапорця
+        if (req.body.includePhoto !== undefined &&
+            req.body.includePhoto !== 'on') {
+
+            throw new ApiError(
+                400,
+                'INVALID_CHECKBOX',
+                'Некоректне значення прапорця'
+            );
+        }
+
+        // Визначаємо, чи увімкнений прапорець
+        const includePhoto = req.body.includePhoto === 'on';
+
+        // Знаходимо річ у базі
+        const item = await db.oneOrNone(
+            'SELECT * FROM items WHERE id = $1',
+            [id]
+        );
+
+        // Якщо річ не знайдена
+        if (!item) {
+            throw new ApiError(
+                404,
+                'NOT_FOUND',
+                'Річ не знайдено'
+            );
+        }
+
+        // Початково посилання на фото відсутнє
+        let photoHtml = '';
+
+        // Додаємо посилання, якщо прапорець увімкнено
+        if (includePhoto) {
+            photoHtml = item.photo_name
+                ? `<p><a href="/api/items/${item.id}/photo">
+                    Переглянути фотографію</a></p>`
+                : '<p>Фото не завантажено</p>';
+        }
+
+        // Формуємо HTML-сторінку результату
+        const html = `
+            <!DOCTYPE html>
+            <html lang="uk">
+            <head>
+                <meta charset="UTF-8">
+                <title>Результат пошуку</title>
+            </head>
+            <body>
+                <h2>Річ знайдено</h2>
+                <p>ID: ${item.id}</p>
+                <p>Назва: ${escapeHtml(item.name)}</p>
+                <p>Опис: ${escapeHtml(item.description)}</p>
+                ${photoHtml}
+                <p><a href="/search">Повернутися до пошуку</a></p>
+            </body>
+            </html>
+        `;
+
+        // Повертаємо результат
+        res.status(200).type('html').send(html);
+    }
+);
 // Експортуємо маршрутизатор
 module.exports = router;
