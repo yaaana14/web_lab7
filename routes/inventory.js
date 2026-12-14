@@ -125,5 +125,28 @@ router.get('/api/items', async (req, res) => {
     // Перетворюємо записи у формат API
     res.status(200).json(items.map(toItem));
 });
+// Отримання конкретної речі за ідентифікатором
+router.get('/api/items/:id', async (req, res) => {
+    // Отримуємо і перевіряємо id зі шляху
+    const id = validateId(req.params.id);
+
+    // Шукаємо річ у базі
+    const item = await db.oneOrNone(
+        'SELECT * FROM items WHERE id = $1',
+        [id]
+    );
+
+    // Обробляємо ситуацію, коли речі немає
+    if (!item) {
+        throw new ApiError(
+            404,
+            'NOT_FOUND',
+            'Річ не знайдено'
+        );
+    }
+
+    // Повертаємо інформацію про річ
+    res.status(200).json(toItem(item));
+});
 // Експортуємо маршрутизатор
 module.exports = router;
