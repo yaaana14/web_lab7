@@ -115,5 +115,15 @@ router.post(
             .json(toItem(item));
     }
 );
+// Отримання переліку всіх речей
+router.get('/api/items', async (req, res) => {
+    // Отримуємо записи з бази
+    const items = await db.any(
+        'SELECT * FROM items ORDER BY id'
+    );
+
+    // Перетворюємо записи у формат API
+    res.status(200).json(items.map(toItem));
+});
 // Експортуємо маршрутизатор
 module.exports = router;
