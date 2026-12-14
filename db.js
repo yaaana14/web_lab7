@@ -10,7 +10,8 @@ const db = pgp({
     port: Number(process.env.DB_PORT),    // Порт бази
     database: process.env.DB_NAME,        // Назва бази
     user: process.env.DB_USER,            // Користувач
-    password: process.env.DB_PASSWORD     // Пароль
+    password: process.env.DB_PASSWORD,
+    connectionTimeoutMillis: 3000    
 });
 
 // Експортуємо підключення
